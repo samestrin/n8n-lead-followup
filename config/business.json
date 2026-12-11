@@ -1,0 +1,16 @@
+{
+  "name": "Summit Ridge Heating & Air",
+  "fictional": true,
+  "services": [
+    "AC repair",
+    "furnace repair",
+    "heat pump install",
+    "new system replacement",
+    "seasonal tune-up",
+    "duct cleaning"
+  ],
+  "serviceArea": "Boulder, Longmont, Louisville and Lafayette, Colorado",
+  "hours": "Mon-Fri 7am-6pm, Sat 8am-2pm, 24/7 emergency line for no-heat and no-cool calls",
+  "signOff": "Dana at Summit Ridge Heating & Air",
+  "fromEmail": "service@summitridge.example"
+}

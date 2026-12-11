@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The repo is public, so CI runs on GitHub-hosted runners. The jobs run at
+# once, each on its own VM. Each e2e job still takes its compose project name
+# and host ports from the runner name (scripts/e2e-env.sh): a hosted runner gets
+# the default ports, and a self-hosted runner its own block, so two stacks on one
+# host never share a name or a port.
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Remove this repo's CI stacks older than 2 hours
+        run: node scripts/e2e-prune.mjs
+      - name: Project name and host ports for this runner
+        run: scripts/e2e-env.sh
+      - name: Remove a stack left by a cancelled run
+        run: npm run e2e:down
+      - run: npm run e2e:up
+      - run: scripts/check-ready.sh
+      - run: npm run e2e
+      - name: Eval runner smoke test against the stub
+        run: npm run eval
+        env:
+          LLM_BASE_URL: http://localhost:${{ env.STUB_HOST_PORT }}/v1
+          LLM_API_KEY: stub
+          LLM_MODEL: stub-model
+      - if: failure()
+        run: npm run e2e:logs
+      - if: always()
+        run: npm run e2e:down
+
+  # Same main-flow tests with no lead inbox and no Slack configured.
+  e2e-bare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Remove this repo's CI stacks older than 2 hours
+        run: node scripts/e2e-prune.mjs
+      - name: Project name and host ports for this runner
+        run: scripts/e2e-env.sh
+      - name: Remove a stack left by a cancelled run
+        run: npm run e2e:bare:down
+      - run: npm run e2e:bare:up
+      - run: scripts/check-ready.sh
+      - name: Email workflow is not published without IMAP settings
+        run: |
+          E2E_STACK=bare scripts/e2e-compose.sh logs n8n > n8n.log
+          grep -E "bootstrap:|Publishing" n8n.log
+          grep -q "not publishing leadEmailIn0001" n8n.log
+      - run: npm run e2e:bare
+      - name: No Slack calls when Slack is not configured
+        run: test "$(curl -s localhost:$STUB_HOST_PORT/_calls | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).filter(c=>c.kind==="slack").length))')" = "0"
+      - if: always()
+        run: npm run e2e:bare:down

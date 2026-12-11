@@ -1,0 +1,8 @@
+node_modules/
+.env
+coverage/
+eval/results/
+.DS_Store
+
+# Plans live in the private n8n-lead-followup-planning repo, cloned here.
+.planning/

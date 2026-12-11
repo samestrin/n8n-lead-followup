@@ -1,0 +1,22 @@
+{
+  "name": "n8n-lead-followup",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Human-in-the-loop lead follow-up flow built in n8n",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=80 'test/unit/*.test.mjs'",
+    "build": "node scripts/build-workflows.mjs",
+    "e2e": "node --test --test-concurrency=1 'test/e2e/*.test.mjs'",
+    "eval": "node eval/run.mjs",
+    "e2e:up": "scripts/e2e-compose.sh up -d --wait",
+    "e2e:down": "scripts/e2e-compose.sh down -v",
+    "e2e:logs": "scripts/e2e-compose.sh logs n8n",
+    "e2e:bare:up": "E2E_STACK=bare scripts/e2e-compose.sh up -d --wait",
+    "e2e:bare": "E2E_STACK=bare node --test --test-concurrency=1 test/e2e/flow.test.mjs",
+    "e2e:bare:down": "E2E_STACK=bare scripts/e2e-compose.sh down -v"
+  }
+}

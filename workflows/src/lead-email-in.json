@@ -1,0 +1,102 @@
+{
+  "id": "leadEmailIn0001",
+  "name": "Lead email in",
+  "active": true,
+  "meta": {
+    "requiresEnv": [
+      "LEADS_IMAP_USER",
+      "LEADS_IMAP_PASSWORD"
+    ]
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": [],
+  "nodes": [
+    {
+      "id": "lead-inbox",
+      "name": "Lead inbox",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "nothing",
+        "format": "simple",
+        "downloadAttachments": false,
+        "options": {
+          "trackLastMessageId": false
+        }
+      },
+      "credentials": {
+        "imap": {
+          "id": "imapLeads0001",
+          "name": "Lead inbox IMAP"
+        }
+      }
+    },
+    {
+      "id": "normalize-email",
+      "name": "Normalize email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "//@include intake.js\n//@include business\nconst out = [];\nfor (const item of $input.all()) {\n  const r = normalizeEmailLead(item.json, BUSINESS, $env.AUTH_RESULTS_SERVER || 'mx.google.com');\n  // Skipped (auto-reply, bounce, no-reply, own address) or bad mail makes no lead.\n  if (!r.ok) continue;\n  const l = r.lead;\n  out.push({ json: { row: { source: l.source, name: l.name, email: l.email, phone: l.phone, message: l.message, external_id: l.externalId, subject: l.subject, threading_ids: l.threadingIds, sender_auth: l.senderAuth } } });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "send-to-main",
+      "name": "Send to lead follow-up",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "leadFollowup0001",
+          "mode": "id"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lead inbox": {
+      "main": [
+        [
+          {
+            "node": "Normalize email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize email": {
+      "main": [
+        [
+          {
+            "node": "Send to lead follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
